@@ -1,4 +1,4 @@
 #!/bin/bash
 set -e
-pnpm install
+timeout 600 pnpm install
 pnpm --filter db push
