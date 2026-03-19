@@ -7,3 +7,9 @@
  */
 
 export * from "./healthStatus";
+export * from "./progressSummary";
+export * from "./quizResult";
+export * from "./submitQuizResultBody";
+export * from "./topic";
+export * from "./topicProgress";
+export * from "./updateTopicProgressBody";

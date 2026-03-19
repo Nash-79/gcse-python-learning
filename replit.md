@@ -11,86 +11,108 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
 - **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM
+- **Database**: DuckDB (`@duckdb/node-api`) — local file-based, no PostgreSQL
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
+- **Frontend**: React + Vite + Tailwind CSS 4 + shadcn/ui + Framer Motion
+- **Python execution**: Skulpt (browser-side) via CDN
+- **AI Integration**: OpenRouter (user-configured API key, stored in DuckDB)
+
+## PyLearn Application
+
+**PyLearn** is a GCSE Python Learning Platform for UK school students aged 14-16.
+
+### Features
+- 15 full GCSE Python topic lessons with YouTube video embeds
+- Interactive code examples with "Try It" run buttons (Skulpt in-browser Python)
+- Quiz system with Easy/Medium/Hard difficulty levels, hint toggles, and confetti
+- Full-screen Python Playground with quick challenges
+- AI-powered features (OpenRouter): quiz generation, learning assistant chat, code review
+- Admin Settings page for configuring AI API key + model
+- Anonymous session-based progress tracking via DuckDB backend
+- Dark-mode-first design with neon blue/purple glow effects
+
+### Key Pages
+- `/` — Dashboard with hero, progress stats, course curriculum grid
+- `/topic/:slug` — Lesson (video + runnable code examples), Practice (CodeRunner + solution), Quiz (difficulty-filtered)
+- `/playground` — Full-width Python sandbox with challenges sidebar
+- `/settings` — AI configuration (OpenRouter API key, model selector, test connection)
+
+### Session System
+- `pylearn_session` httpOnly cookie (1-year max-age, randomUUID)
+- All progress/quiz rows include `session_id`
+- Cookie `secure` flag gated by `NODE_ENV === "production"`
+
+### Database Tables (DuckDB)
+- `topics` — slug, title, category, order_index
+- `topic_progress` — session_id, topic_slug, time_spent, quiz scores, completion
+- `quiz_results` — session_id, topic_slug, score history
+- `ai_settings` — api_key, model, base_url (single row)
+
+### Quiz Completion
+- 60% score marks topic as completed
+- 80% score triggers confetti celebration
 
 ## Structure
 
 ```text
 artifacts-monorepo/
-├── artifacts/              # Deployable applications
-│   └── api-server/         # Express API server
-├── lib/                    # Shared libraries
-│   ├── api-spec/           # OpenAPI spec + Orval codegen config
-│   ├── api-client-react/   # Generated React Query hooks
-│   ├── api-zod/            # Generated Zod schemas from OpenAPI
-│   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts (single workspace package)
-│   └── src/                # Individual .ts scripts, run via `pnpm --filter @workspace/scripts run <script>`
-├── pnpm-workspace.yaml     # pnpm workspace (artifacts/*, lib/*, lib/integrations/*, scripts)
-├── tsconfig.base.json      # Shared TS options (composite, bundler resolution, es2022)
-├── tsconfig.json           # Root TS project references
-└── package.json            # Root package with hoisted devDeps
+├── artifacts/
+│   ├── api-server/          # Express API server (DuckDB backend)
+│   │   └── src/routes/      # health, topics, progress, quiz, ai
+│   └── pylearn/             # React + Vite frontend
+│       └── src/
+│           ├── pages/       # Home, TopicPage, Playground, Settings
+│           ├── components/  # code/, quiz/, ai/, layout/, ui/
+│           ├── data/        # topicContent.ts (15 topics)
+│           └── lib/         # theme, useAiSettings
+├── lib/
+│   ├── api-spec/            # OpenAPI spec + Orval codegen
+│   ├── api-client-react/    # Generated React Query hooks
+│   ├── api-zod/             # Generated Zod schemas
+│   └── db/                  # Drizzle schema (legacy, not used by API)
+├── pnpm-workspace.yaml
+├── tsconfig.base.json
+└── tsconfig.json
 ```
 
 ## TypeScript & Composite Projects
 
-Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references. This means:
+Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references.
 
-- **Always typecheck from the root** — run `pnpm run typecheck` (which runs `tsc --build --emitDeclarationOnly`). This builds the full dependency graph so that cross-package imports resolve correctly. Running `tsc` inside a single package will fail if its dependencies haven't been built yet.
-- **`emitDeclarationOnly`** — we only emit `.d.ts` files during typecheck; actual JS bundling is handled by esbuild/tsx/vite...etc, not `tsc`.
-- **Project references** — when package A depends on package B, A's `tsconfig.json` must list B in its `references` array. `tsc --build` uses this to determine build order and skip up-to-date packages.
+- **Always typecheck from the root** — run `pnpm run typecheck`
+- **`emitDeclarationOnly`** — only emit `.d.ts` files during typecheck
+- **Project references** — when package A depends on package B, A's `tsconfig.json` must list B in its `references` array
 
 ## Root Scripts
 
-- `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages that define it
-- `pnpm run typecheck` — runs `tsc --build --emitDeclarationOnly` using project references
+- `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages
+- `pnpm run typecheck` — runs `tsc --build --emitDeclarationOnly`
 
 ## Packages
 
 ### `artifacts/api-server` (`@workspace/api-server`)
 
-Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
+Express 5 API server with DuckDB backend. Routes: health, topics (with seed), progress, quiz, ai.
 
-- Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
-- `pnpm --filter @workspace/api-server run dev` — run the dev server
-- `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
+- Entry: `src/index.ts` — reads `PORT`, initialises schema + seeds, starts Express
+- App setup: `src/app.ts` — CORS, cookie-parser, session middleware, routes at `/api`
+- Database: `src/db/index.ts` — DuckDB via `@duckdb/node-api`, raw SQL queries
+- AI routes: `src/routes/ai.ts` — settings CRUD, chat (SSE streaming), quiz generation, test connection
 
-### `lib/db` (`@workspace/db`)
+### `artifacts/pylearn` (`@workspace/pylearn`)
 
-Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
+React + Vite frontend. Dark-mode-first with Tailwind CSS 4.
 
-- `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
-- `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
-- Exports: `.` (pool, db, schema), `./schema` (schema only)
+- Key components: RunnableCode, QuizComponent, AiHelper, CodeRunner
+- Data: `src/data/topicContent.ts` — all 15 topic definitions with quizzes
+- AI hook: `src/lib/useAiSettings.ts` — checks if AI is configured
 
-Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
+### `lib/api-spec`, `lib/api-zod`, `lib/api-client-react`
 
-### `lib/api-spec` (`@workspace/api-spec`)
-
-Owns the OpenAPI 3.1 spec (`openapi.yaml`) and the Orval config (`orval.config.ts`). Running codegen produces output into two sibling packages:
-
-1. `lib/api-client-react/src/generated/` — React Query hooks + fetch client
-2. `lib/api-zod/src/generated/` — Zod schemas
-
-Run codegen: `pnpm --filter @workspace/api-spec run codegen`
-
-### `lib/api-zod` (`@workspace/api-zod`)
-
-Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by `api-server` for response validation.
-
-### `lib/api-client-react` (`@workspace/api-client-react`)
-
-Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
+OpenAPI spec, generated Zod schemas, and React Query hooks. Run codegen: `pnpm --filter @workspace/api-spec run codegen`
 
 ### `scripts` (`@workspace/scripts`)
 
-Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+Utility scripts. Run via `pnpm --filter @workspace/scripts run <script>`.

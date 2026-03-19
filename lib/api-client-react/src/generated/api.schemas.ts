@@ -8,3 +8,54 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface Topic {
+  id: number;
+  slug: string;
+  title: string;
+  category: string;
+  orderIndex: number;
+  createdAt: string;
+}
+
+export interface TopicProgress {
+  id: number;
+  topicSlug: string;
+  completed: boolean;
+  timeSpentSeconds: number;
+  /** @nullable */
+  lastVisitedAt: string | null;
+  /** @nullable */
+  bestQuizScore: number | null;
+  quizAttempts: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpdateTopicProgressBody {
+  timeSpentSeconds?: number;
+  completed?: boolean;
+}
+
+export interface ProgressSummary {
+  totalTopics: number;
+  completedTopics: number;
+  totalTimeSpentSeconds: number;
+  /** @nullable */
+  overallBestScore: number | null;
+  topicProgress: TopicProgress[];
+}
+
+export interface QuizResult {
+  id: number;
+  topicSlug: string;
+  score: number;
+  totalQuestions: number;
+  completedAt: string;
+}
+
+export interface SubmitQuizResultBody {
+  topicSlug: string;
+  score: number;
+  totalQuestions: number;
+}

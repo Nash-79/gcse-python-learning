@@ -10,6 +10,12 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: topics
+    description: Topic operations
+  - name: progress
+    description: Progress tracking operations
+  - name: quiz
+    description: Quiz operations
 paths:
   /healthz:
     get:
@@ -24,6 +30,119 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /topics:
+    get:
+      operationId: listTopics
+      tags: [topics]
+      summary: List all GCSE Python topics
+      responses:
+        "200":
+          description: List of topics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Topic"
+
+  /progress:
+    get:
+      operationId: getProgress
+      tags: [progress]
+      summary: Get overall progress summary
+      responses:
+        "200":
+          description: Progress summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgressSummary"
+
+  /progress/{topicSlug}:
+    get:
+      operationId: getTopicProgress
+      tags: [progress]
+      summary: Get progress for a specific topic
+      parameters:
+        - name: topicSlug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Topic progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TopicProgress"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateTopicProgress
+      tags: [progress]
+      summary: Update time spent on a topic
+      parameters:
+        - name: topicSlug
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTopicProgressBody"
+      responses:
+        "200":
+          description: Updated topic progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TopicProgress"
+
+  /quiz-results:
+    post:
+      operationId: submitQuizResult
+      tags: [quiz]
+      summary: Submit a quiz result for a topic
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitQuizResultBody"
+      responses:
+        "201":
+          description: Quiz result saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizResult"
+
+  /quiz-results/{topicSlug}:
+    get:
+      operationId: getQuizResults
+      tags: [quiz]
+      summary: Get quiz results for a topic
+      parameters:
+        - name: topicSlug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of quiz results for this topic
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuizResult"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +153,122 @@ components:
       required:
         - status
 
+    Topic:
+      type: object
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        title:
+          type: string
+        category:
+          type: string
+        orderIndex:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - slug
+        - title
+        - category
+        - orderIndex
+        - createdAt
+
+    TopicProgress:
+      type: object
+      properties:
+        id:
+          type: integer
+        topicSlug:
+          type: string
+        completed:
+          type: boolean
+        timeSpentSeconds:
+          type: integer
+        lastVisitedAt:
+          type: ["string", "null"]
+        bestQuizScore:
+          type: ["integer", "null"]
+        quizAttempts:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - topicSlug
+        - completed
+        - timeSpentSeconds
+        - lastVisitedAt
+        - bestQuizScore
+        - quizAttempts
+        - createdAt
+        - updatedAt
+
+    UpdateTopicProgressBody:
+      type: object
+      properties:
+        timeSpentSeconds:
+          type: integer
+        completed:
+          type: boolean
+      required: []
+
+    ProgressSummary:
+      type: object
+      properties:
+        totalTopics:
+          type: integer
+        completedTopics:
+          type: integer
+        totalTimeSpentSeconds:
+          type: integer
+        overallBestScore:
+          type: ["integer", "null"]
+        topicProgress:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopicProgress"
+      required:
+        - totalTopics
+        - completedTopics
+        - totalTimeSpentSeconds
+        - overallBestScore
+        - topicProgress
+
+    QuizResult:
+      type: object
+      properties:
+        id:
+          type: integer
+        topicSlug:
+          type: string
+        score:
+          type: integer
+        totalQuestions:
+          type: integer
+        completedAt:
+          type: string
+      required:
+        - id
+        - topicSlug
+        - score
+        - totalQuestions
+        - completedAt
+
+    SubmitQuizResultBody:
+      type: object
+      properties:
+        topicSlug:
+          type: string
+        score:
+          type: integer
+        totalQuestions:
+          type: integer
+      required:
+        - topicSlug
+        - score
+        - totalQuestions

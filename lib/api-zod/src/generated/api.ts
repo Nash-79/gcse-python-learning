@@ -14,3 +14,107 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary List all GCSE Python topics
+ */
+export const ListTopicsResponseItem = zod.object({
+  id: zod.number(),
+  slug: zod.string(),
+  title: zod.string(),
+  category: zod.string(),
+  orderIndex: zod.number(),
+  createdAt: zod.string(),
+});
+export const ListTopicsResponse = zod.array(ListTopicsResponseItem);
+
+/**
+ * @summary Get overall progress summary
+ */
+export const GetProgressResponse = zod.object({
+  totalTopics: zod.number(),
+  completedTopics: zod.number(),
+  totalTimeSpentSeconds: zod.number(),
+  overallBestScore: zod.number().nullable(),
+  topicProgress: zod.array(
+    zod.object({
+      id: zod.number(),
+      topicSlug: zod.string(),
+      completed: zod.boolean(),
+      timeSpentSeconds: zod.number(),
+      lastVisitedAt: zod.string().nullable(),
+      bestQuizScore: zod.number().nullable(),
+      quizAttempts: zod.number(),
+      createdAt: zod.string(),
+      updatedAt: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Get progress for a specific topic
+ */
+export const GetTopicProgressParams = zod.object({
+  topicSlug: zod.coerce.string(),
+});
+
+export const GetTopicProgressResponse = zod.object({
+  id: zod.number(),
+  topicSlug: zod.string(),
+  completed: zod.boolean(),
+  timeSpentSeconds: zod.number(),
+  lastVisitedAt: zod.string().nullable(),
+  bestQuizScore: zod.number().nullable(),
+  quizAttempts: zod.number(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
+
+/**
+ * @summary Update time spent on a topic
+ */
+export const UpdateTopicProgressParams = zod.object({
+  topicSlug: zod.coerce.string(),
+});
+
+export const UpdateTopicProgressBody = zod.object({
+  timeSpentSeconds: zod.number().optional(),
+  completed: zod.boolean().optional(),
+});
+
+export const UpdateTopicProgressResponse = zod.object({
+  id: zod.number(),
+  topicSlug: zod.string(),
+  completed: zod.boolean(),
+  timeSpentSeconds: zod.number(),
+  lastVisitedAt: zod.string().nullable(),
+  bestQuizScore: zod.number().nullable(),
+  quizAttempts: zod.number(),
+  createdAt: zod.string(),
+  updatedAt: zod.string(),
+});
+
+/**
+ * @summary Submit a quiz result for a topic
+ */
+export const SubmitQuizResultBody = zod.object({
+  topicSlug: zod.string(),
+  score: zod.number(),
+  totalQuestions: zod.number(),
+});
+
+/**
+ * @summary Get quiz results for a topic
+ */
+export const GetQuizResultsParams = zod.object({
+  topicSlug: zod.coerce.string(),
+});
+
+export const GetQuizResultsResponseItem = zod.object({
+  id: zod.number(),
+  topicSlug: zod.string(),
+  score: zod.number(),
+  totalQuestions: zod.number(),
+  completedAt: zod.string(),
+});
+export const GetQuizResultsResponse = zod.array(GetQuizResultsResponseItem);

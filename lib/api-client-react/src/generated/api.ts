@@ -5,18 +5,29 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  HealthStatus,
+  ProgressSummary,
+  QuizResult,
+  SubmitQuizResultBody,
+  Topic,
+  TopicProgress,
+  UpdateTopicProgressBody,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -92,6 +103,504 @@ export function useHealthCheck<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List all GCSE Python topics
+ */
+export const getListTopicsUrl = () => {
+  return `/api/topics`;
+};
+
+export const listTopics = async (options?: RequestInit): Promise<Topic[]> => {
+  return customFetch<Topic[]>(getListTopicsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListTopicsQueryKey = () => {
+  return [`/api/topics`] as const;
+};
+
+export const getListTopicsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listTopics>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listTopics>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListTopicsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listTopics>>> = ({
+    signal,
+  }) => listTopics({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listTopics>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListTopicsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listTopics>>
+>;
+export type ListTopicsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all GCSE Python topics
+ */
+
+export function useListTopics<
+  TData = Awaited<ReturnType<typeof listTopics>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listTopics>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListTopicsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get overall progress summary
+ */
+export const getGetProgressUrl = () => {
+  return `/api/progress`;
+};
+
+export const getProgress = async (
+  options?: RequestInit,
+): Promise<ProgressSummary> => {
+  return customFetch<ProgressSummary>(getGetProgressUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetProgressQueryKey = () => {
+  return [`/api/progress`] as const;
+};
+
+export const getGetProgressQueryOptions = <
+  TData = Awaited<ReturnType<typeof getProgress>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getProgress>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetProgressQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getProgress>>> = ({
+    signal,
+  }) => getProgress({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getProgress>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetProgressQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getProgress>>
+>;
+export type GetProgressQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get overall progress summary
+ */
+
+export function useGetProgress<
+  TData = Awaited<ReturnType<typeof getProgress>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getProgress>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetProgressQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get progress for a specific topic
+ */
+export const getGetTopicProgressUrl = (topicSlug: string) => {
+  return `/api/progress/${topicSlug}`;
+};
+
+export const getTopicProgress = async (
+  topicSlug: string,
+  options?: RequestInit,
+): Promise<TopicProgress> => {
+  return customFetch<TopicProgress>(getGetTopicProgressUrl(topicSlug), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTopicProgressQueryKey = (topicSlug: string) => {
+  return [`/api/progress/${topicSlug}`] as const;
+};
+
+export const getGetTopicProgressQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTopicProgress>>,
+  TError = ErrorType<void>,
+>(
+  topicSlug: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTopicProgress>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetTopicProgressQueryKey(topicSlug);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getTopicProgress>>
+  > = ({ signal }) =>
+    getTopicProgress(topicSlug, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!topicSlug,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTopicProgress>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetTopicProgressQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTopicProgress>>
+>;
+export type GetTopicProgressQueryError = ErrorType<void>;
+
+/**
+ * @summary Get progress for a specific topic
+ */
+
+export function useGetTopicProgress<
+  TData = Awaited<ReturnType<typeof getTopicProgress>>,
+  TError = ErrorType<void>,
+>(
+  topicSlug: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTopicProgress>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetTopicProgressQueryOptions(topicSlug, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update time spent on a topic
+ */
+export const getUpdateTopicProgressUrl = (topicSlug: string) => {
+  return `/api/progress/${topicSlug}`;
+};
+
+export const updateTopicProgress = async (
+  topicSlug: string,
+  updateTopicProgressBody: UpdateTopicProgressBody,
+  options?: RequestInit,
+): Promise<TopicProgress> => {
+  return customFetch<TopicProgress>(getUpdateTopicProgressUrl(topicSlug), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateTopicProgressBody),
+  });
+};
+
+export const getUpdateTopicProgressMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTopicProgress>>,
+    TError,
+    { topicSlug: string; data: BodyType<UpdateTopicProgressBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateTopicProgress>>,
+  TError,
+  { topicSlug: string; data: BodyType<UpdateTopicProgressBody> },
+  TContext
+> => {
+  const mutationKey = ["updateTopicProgress"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateTopicProgress>>,
+    { topicSlug: string; data: BodyType<UpdateTopicProgressBody> }
+  > = (props) => {
+    const { topicSlug, data } = props ?? {};
+
+    return updateTopicProgress(topicSlug, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateTopicProgressMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateTopicProgress>>
+>;
+export type UpdateTopicProgressMutationBody = BodyType<UpdateTopicProgressBody>;
+export type UpdateTopicProgressMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update time spent on a topic
+ */
+export const useUpdateTopicProgress = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateTopicProgress>>,
+    TError,
+    { topicSlug: string; data: BodyType<UpdateTopicProgressBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateTopicProgress>>,
+  TError,
+  { topicSlug: string; data: BodyType<UpdateTopicProgressBody> },
+  TContext
+> => {
+  return useMutation(getUpdateTopicProgressMutationOptions(options));
+};
+
+/**
+ * @summary Submit a quiz result for a topic
+ */
+export const getSubmitQuizResultUrl = () => {
+  return `/api/quiz-results`;
+};
+
+export const submitQuizResult = async (
+  submitQuizResultBody: SubmitQuizResultBody,
+  options?: RequestInit,
+): Promise<QuizResult> => {
+  return customFetch<QuizResult>(getSubmitQuizResultUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(submitQuizResultBody),
+  });
+};
+
+export const getSubmitQuizResultMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof submitQuizResult>>,
+    TError,
+    { data: BodyType<SubmitQuizResultBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof submitQuizResult>>,
+  TError,
+  { data: BodyType<SubmitQuizResultBody> },
+  TContext
+> => {
+  const mutationKey = ["submitQuizResult"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof submitQuizResult>>,
+    { data: BodyType<SubmitQuizResultBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return submitQuizResult(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SubmitQuizResultMutationResult = NonNullable<
+  Awaited<ReturnType<typeof submitQuizResult>>
+>;
+export type SubmitQuizResultMutationBody = BodyType<SubmitQuizResultBody>;
+export type SubmitQuizResultMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Submit a quiz result for a topic
+ */
+export const useSubmitQuizResult = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof submitQuizResult>>,
+    TError,
+    { data: BodyType<SubmitQuizResultBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof submitQuizResult>>,
+  TError,
+  { data: BodyType<SubmitQuizResultBody> },
+  TContext
+> => {
+  return useMutation(getSubmitQuizResultMutationOptions(options));
+};
+
+/**
+ * @summary Get quiz results for a topic
+ */
+export const getGetQuizResultsUrl = (topicSlug: string) => {
+  return `/api/quiz-results/${topicSlug}`;
+};
+
+export const getQuizResults = async (
+  topicSlug: string,
+  options?: RequestInit,
+): Promise<QuizResult[]> => {
+  return customFetch<QuizResult[]>(getGetQuizResultsUrl(topicSlug), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetQuizResultsQueryKey = (topicSlug: string) => {
+  return [`/api/quiz-results/${topicSlug}`] as const;
+};
+
+export const getGetQuizResultsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getQuizResults>>,
+  TError = ErrorType<unknown>,
+>(
+  topicSlug: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getQuizResults>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetQuizResultsQueryKey(topicSlug);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getQuizResults>>> = ({
+    signal,
+  }) => getQuizResults(topicSlug, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!topicSlug,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getQuizResults>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetQuizResultsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getQuizResults>>
+>;
+export type GetQuizResultsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get quiz results for a topic
+ */
+
+export function useGetQuizResults<
+  TData = Awaited<ReturnType<typeof getQuizResults>>,
+  TError = ErrorType<unknown>,
+>(
+  topicSlug: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getQuizResults>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetQuizResultsQueryOptions(topicSlug, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

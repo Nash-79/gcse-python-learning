@@ -1,0 +1,17 @@
+packages:
+  "framer-motion": "For premium smooth page transitions and hover effects"
+  "canvas-confetti": "For celebrating quiz completions"
+  "@types/canvas-confetti": "Types for canvas-confetti"
+  "lucide-react": "For UI icons"
+
+images:
+  - path: "artifacts/pylearn/public/images/hero-bg.png"
+    description: "Abstract vibrant neon wireframe grid on dark background, 3d render, electric blue and purple, depth of field, high-end educational tech vibe"
+    aspect_ratio: "16:9"
+  - path: "artifacts/pylearn/public/images/logo-icon.png"
+    description: "Cute stylized robotic snake mascot coiled around a glowing lightning bolt, 3d icon style, vibrant electric blue and green colors, transparent background"
+    aspect_ratio: "1:1"
+
+notes:
+  - "The app relies on Skulpt and highlight.js CDNs added to index.html for Python execution and syntax highlighting"
+  - "API endpoints for topics and progress are expected to follow the OpenAPI spec provided"

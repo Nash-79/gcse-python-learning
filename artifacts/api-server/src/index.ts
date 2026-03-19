@@ -1,11 +1,11 @@
-import app from "./app";
+import { initSchema } from "./db/index.js";
+import { seedTopics } from "./routes/topics.js";
+import app from "./app.js";
 
 const rawPort = process.env["PORT"];
 
 if (!rawPort) {
-  throw new Error(
-    "PORT environment variable is required but was not provided.",
-  );
+  throw new Error("PORT environment variable is required but was not provided.");
 }
 
 const port = Number(rawPort);
@@ -14,6 +14,14 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-app.listen(port, () => {
-  console.log(`Server listening on port ${port}`);
-});
+initSchema()
+  .then(() => seedTopics())
+  .then(() => {
+    app.listen(port, () => {
+      console.log(`Server listening on port ${port}`);
+    });
+  })
+  .catch(err => {
+    console.error("Failed to initialise database schema:", err);
+    process.exit(1);
+  });
